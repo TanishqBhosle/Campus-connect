@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  password      String
+  name          String
+  role          Role           @default(STUDENT)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  mentorProfile MentorProfile?
+  bookings      Booking[]      @relation("StudentBookings")
+  savedColleges SavedCollege[]
+  notifications Notification[]
+  reviews       Review[]       @relation("UserReviews")
+  messagesSent     Message[]   @relation("SentMessages")
+  messagesReceived Message[]   @relation("ReceivedMessages")
+}
+
+model MentorProfile {
+  id          String    @id @default(uuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id])
+  collegeName String
+  year        Int
+  skills      String[]
+  projects    String[]
+  bio         String?
+  linkedIn    String?
+  github      String?
+  instagram   String?
+  isApproved  Boolean   @default(true)
+  rating      Float     @default(0)
+  
+  bookings    Booking[] @relation("MentorBookings")
+  reviews     Review[]  @relation("MentorReviews")
+}
+
+model College {
+  id             String   @id @default(uuid())
+  name           String
+  location       String
+  fees           String
+  description    String?
+  image          String?
+  website        String?
+  youtube        String?
+  highlights     String[]
+  targetStudents String?
+  
+  savedBy        SavedCollege[]
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  studentId   String
+  mentorId    String
+  student     User          @relation("StudentBookings", fields: [studentId], references: [id])
+  mentor      MentorProfile @relation("MentorBookings", fields: [mentorId], references: [id])
+  date        DateTime
+  time        String
+  status      BookingStatus @default(PENDING)
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  senderId    String
+  receiverId  String
+  content     String
+  createdAt   DateTime @default(now())
+  
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id          String        @id @default(uuid())
+  studentId   String
+  mentorId    String
+  rating      Int
+  comment     String?
+  createdAt   DateTime      @default(now())
+  
+  student     User          @relation("UserReviews", fields: [studentId], references: [id])
+  mentor      MentorProfile @relation("MentorReviews", fields: [mentorId], references: [id])
+}
+
+model SavedCollege {
+  id        String   @id @default(uuid())
+  userId    String
+  collegeId String
+  user      User     @relation(fields: [userId], references: [id])
+  college   College  @relation(fields: [collegeId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, collegeId])
+}
